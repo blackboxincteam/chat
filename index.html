@@ -1,49 +1,55 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Private Chat Test</title>
-  <link rel="stylesheet" href="./styles.css">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111214"><title>Messages</title><link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <main class="shell">
-    <header><div><p class="eyebrow">SUPABASE + UPSTASH</p><h1>Private chat test</h1></div><span id="sessionBadge" class="badge">Signed out</span></header>
-    <section class="card setup">
-      <h2>Connect</h2>
-      <div class="grid two">
-        <label>Supabase project URL<input id="projectUrl" placeholder="https://your-project.supabase.co"></label>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="side-top"><div class="app-mark">M</div><div><strong>Messages</strong><span id="accountCaption">Private conversations</span></div><button id="settingsBtn" class="icon-button" aria-label="Settings">•••</button></div>
+      <button id="newChatBtn" class="new-chat"><span>✎</span> New message</button>
+      <div class="section-label">MESSAGES</div>
+      <div id="chatList" class="chat-list"><div class="empty-side">Sign in to start a conversation.</div></div>
+      <div class="side-bottom"><div id="avatar" class="avatar">?</div><div class="account"><strong id="accountName">Not signed in</strong><span id="accountEmail">Connect your account</span></div><button id="signoutBtn" class="icon-button" title="Sign out">↗</button></div>
+    </aside>
+
+    <main class="main-panel">
+      <header class="chat-header"><div class="peer-avatar" id="peerAvatar">✉</div><div class="peer-info"><strong id="peerName">Welcome to Messages</strong><span id="peerState">Secure one-to-one chat</span></div><button id="refreshBtn" class="icon-button" title="Refresh messages">↻</button></header>
+      <section id="thread" class="thread"><div class="welcome"><div class="welcome-icon">✦</div><h1>Your conversations</h1><p>Sign in or create an account, then start a private chat.</p><button id="welcomeStartBtn">Get started</button></div></section>
+      <form id="composer" class="composer"><button type="button" class="plus-button" title="Attach">＋</button><input id="messageText" placeholder="iMessage" autocomplete="off" disabled><button id="sendBtn" type="submit" class="send-button" disabled aria-label="Send">↑</button></form>
+    </main>
+  </div>
+
+  <div id="setupModal" class="modal visible">
+    <div class="modal-card setup-card">
+      <button id="closeSetup" class="modal-close" aria-label="Close" hidden>×</button>
+      <div class="modal-logo">M</div><p class="kicker">WELCOME</p><h2 id="setupTitle">Set up Messages</h2><p id="setupCopy" class="modal-copy">Connect your Supabase project, then sign in or create your account.</p>
+      <div id="connectFields" class="form-stack">
+        <label>Supabase project URL<input id="projectUrl" placeholder="https://your-project.supabase.co" autocomplete="url"></label>
         <label>Publishable / anon key<input id="anonKey" placeholder="sb_publishable_…" autocomplete="off"></label>
+        <button id="connectBtn" class="primary full">Continue</button>
       </div>
-      <div class="actions"><button id="connectBtn">Connect</button><small>Values stay in this browser tab. Never enter the service role key.</small></div>
-    </section>
-    <section class="card">
-      <h2>Account</h2>
-      <div class="grid two">
-        <label>Email<input id="email" type="email" autocomplete="email"></label>
-        <label>Password<input id="password" type="password" autocomplete="current-password"></label>
+      <div id="authFields" class="form-stack" hidden>
+        <label>Email<input id="email" type="email" autocomplete="email" placeholder="you@example.com"></label>
+        <label>Password<input id="password" type="password" autocomplete="current-password" placeholder="At least 6 characters"></label>
+        <button id="signinBtn" class="primary full">Sign in</button>
+        <button id="signupBtn" class="text-button">Create an account</button>
       </div>
-      <div class="actions"><button id="signupBtn" class="secondary">Sign up</button><button id="signinBtn">Sign in</button><button id="signoutBtn" class="quiet">Sign out</button></div>
-    </section>
-    <section class="card">
-      <h2>Profile and private chat</h2>
-      <div class="grid two">
-        <label>Your username<input id="username" placeholder="e.g. alice"></label>
-        <label>Other user ID<input id="otherUserId" placeholder="UUID from the other account"></label>
+      <div id="profileFields" class="form-stack" hidden>
+        <label>Choose a display name<input id="username" placeholder="Your name" maxlength="40"></label>
+        <button id="saveProfileBtn" class="primary full">Continue</button>
       </div>
-      <div class="actions"><button id="saveProfileBtn" class="secondary">Save my profile</button><button id="createChatBtn">Create private chat</button></div>
-      <label>Chat ID<input id="chatId" placeholder="Created chat UUID"></label>
-      <p class="hint">For testing, create/sign in to account A, save its profile, then repeat for account B in another browser/private window. Create the chat from either account using the other account’s user ID.</p>
-    </section>
-    <section class="card">
-      <h2>Messages</h2>
-      <div class="grid two"><label>Recipient user ID<input id="recipientId" placeholder="Other chat member UUID"></label><label>Message<input id="messageText" placeholder="Write a temporary message"></label></div>
-      <div class="actions"><button id="sendBtn">Send message</button><button id="pendingBtn" class="secondary">Get pending</button></div>
-      <div id="messages" class="messages"><p class="empty">Pending messages will appear here.</p></div>
-    </section>
-    <section class="card"><div class="row"><h2>Activity</h2><button id="clearLogBtn" class="quiet small">Clear</button></div><pre id="log" aria-live="polite">Ready. Connect to your Supabase project.</pre></section>
-    <footer>Temporary messages live in Redis and expire. This page is a development tester; don’t host it publicly as-is.</footer>
-  </main>
+      <div id="newChatFields" class="form-stack" hidden>
+        <label>Other person's user ID<input id="otherUserId" placeholder="Paste their account ID"></label>
+        <button id="createChatBtn" class="primary full">Start conversation</button>
+        <button id="cancelNewChat" class="text-button">Cancel</button>
+      </div>
+      <p id="setupError" class="error" role="alert"></p>
+      <p class="privacy-note">Only the Supabase public key belongs here. Never enter a service role key or Redis token.</p>
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
