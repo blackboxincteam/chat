@@ -110,7 +110,12 @@ $("signinBtn").onclick = () => withBusy($("signinBtn"), async () => {
 });
 $("signupBtn").onclick = () => withBusy($("signupBtn"), async () => {
   requireClient(); const { data, error } = await state.supabase.auth.signUp({ email: $("email").value.trim(), password: $("password").value });
-  if (error) throw error;
+  if (error) {
+    if (/rate limit|email rate limit/i.test(error.message)) {
+      throw new Error("Supabase has temporarily rate-limited signup emails. Stop retrying signup. Use Sign in if this account already exists, or create a test user in Supabase Dashboard → Authentication → Users after disabling email confirmation.");
+    }
+    throw error;
+  }
   if (!data.session) {
     const email = $("email").value.trim();
     throw new Error(`Supabase accepted the signup for ${email}, but email confirmation is enabled so it did not issue a session. In Supabase Dashboard open Authentication → Sign In / Providers → Email and turn off Confirm email. Then sign in here. If the account already exists, use Sign in.`);
