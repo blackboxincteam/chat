@@ -111,7 +111,7 @@ $("signinBtn").onclick = () => withBusy($("signinBtn"), async () => {
 $("signupBtn").onclick = () => withBusy($("signupBtn"), async () => {
   requireClient(); const { data, error } = await state.supabase.auth.signUp({ email: $("email").value.trim(), password: $("password").value });
   if (error) throw error;
-  if (!data.session) { showToast("Check your email to confirm, then sign in."); return; }
+  if (!data.session) throw new Error("Supabase did not create a session. Turn off email confirmation in Supabase Auth settings, then try again.");
   state.user = data.user; await afterSignIn();
 });
 async function afterSignIn() {
