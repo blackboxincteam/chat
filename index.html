@@ -2,20 +2,20 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#111214"><title>Messages</title><link rel="stylesheet" href="./styles.css">
+  <meta name="theme-color" content="#000000"><title>Messages</title><link rel="stylesheet" href="./styles.css">
 </head>
 <body>
   <div class="app">
     <aside class="sidebar">
-      <div class="side-top"><div class="app-mark">M</div><div><strong>Messages</strong><span id="accountCaption">Private conversations</span></div><button id="settingsBtn" class="icon-button" aria-label="Settings">•••</button></div>
-      <button id="newChatBtn" class="new-chat"><span>✎</span> New message</button>
-      <div class="section-label">MESSAGES</div>
+      <div class="side-top"><button id="editBtn" class="ios-link">Edit</button><h1>Messages</h1><button id="settingsBtn" class="ios-link compose-link" aria-label="New message">↗</button></div>
+      <label class="search-box"><span>⌕</span><input id="searchChats" placeholder="Search" autocomplete="off"><span class="mic">●</span></label>
+      <button id="newChatBtn" class="new-chat" aria-label="New message">＋</button>
       <div id="chatList" class="chat-list"><div class="empty-side">Sign in to start a conversation.</div></div>
       <div class="side-bottom"><div id="avatar" class="avatar">?</div><div class="account"><strong id="accountName">Not signed in</strong><span id="accountEmail">Connect your account</span></div><button id="signoutBtn" class="icon-button" title="Sign out">↗</button></div>
     </aside>
 
     <main class="main-panel">
-      <header class="chat-header"><div class="peer-avatar" id="peerAvatar">✉</div><div class="peer-info"><strong id="peerName">Welcome to Messages</strong><span id="peerState">Secure one-to-one chat</span></div><button id="refreshBtn" class="icon-button" title="Refresh messages">↻</button></header>
+      <header class="chat-header"><button id="backBtn" class="back-button" aria-label="Back to conversations">‹</button><button id="refreshBtn" class="icon-button info-button" title="Refresh messages">ⓘ</button><div class="contact-heading"><div class="peer-avatar" id="peerAvatar">✉</div><div class="peer-info"><strong id="peerName">Welcome to Messages</strong><span id="peerState">Private conversation</span></div></div><span class="header-spacer"></span></header>
       <section id="thread" class="thread"><div class="welcome"><div class="welcome-icon">✦</div><h1>Your conversations</h1><p>Sign in or create an account, then start a private chat.</p><button id="welcomeStartBtn">Get started</button></div></section>
       <form id="composer" class="composer"><button type="button" class="plus-button" title="Attach">＋</button><input id="messageText" placeholder="iMessage" autocomplete="off" disabled><button id="sendBtn" type="submit" class="send-button" disabled aria-label="Send">↑</button></form>
     </main>

@@ -54,6 +54,12 @@ async function loadChats() {
     const sub = document.createElement("span"); sub.textContent = chat.chat_id === state.activeChat?.chat_id ? "Active conversation" : "Tap to open";
     preview.append(name, sub); row.append(avatar, preview); list.append(row);
   }
+  filterChats();
+}
+
+function filterChats() {
+  const query = $("searchChats").value.trim().toLowerCase();
+  for (const row of $("chatList").children) row.hidden = !!query && !row.textContent.toLowerCase().includes(query);
 }
 
 async function loadMessages() {
@@ -92,6 +98,7 @@ function renderMessages() {
 
 async function openChat(chat) {
   state.activeChat = chat; state.messages = []; $("peerName").textContent = chat.other_username; $("peerState").textContent = "Private conversation"; $("peerAvatar").textContent = initials(chat.other_username); $("peerAvatar").style.background = "#3d6db4";
+  document.querySelector(".app").classList.add("chat-open");
   await loadChats(); renderMessages();
   try { await loadMessages(); } catch (error) { showToast(error.message); }
 }
@@ -138,6 +145,9 @@ $("saveProfileBtn").onclick = () => withBusy($("saveProfileBtn"), async () => {
   $("setupModal").classList.remove("visible"); await loadProfile(); await loadChats(); showToast("Profile ready");
 });
 $("newChatBtn").onclick = () => showModal("newChat", true);
+$("settingsBtn").onclick = () => showModal("newChat", true);
+$("searchChats").addEventListener("input", filterChats);
+$("editBtn").onclick = () => showToast("Touch and hold a conversation to manage it.");
 $("welcomeStartBtn").onclick = () => showModal("newChat", true);
 $("cancelNewChat").onclick = () => $("setupModal").classList.remove("visible");
 $("closeSetup").onclick = () => $("setupModal").classList.remove("visible");
@@ -155,8 +165,8 @@ $("composer").onsubmit = (event) => { event.preventDefault(); withBusy($("sendBt
   state.messages.push(result.message); $("messageText").value = ""; renderMessages();
 }); };
 $("refreshBtn").onclick = async () => { try { await loadChats(); await loadMessages(); } catch (error) { showToast(error.message); } };
+$("backBtn").onclick = () => document.querySelector(".app").classList.remove("chat-open");
 $("signoutBtn").onclick = async () => { if (!state.supabase) return; await state.supabase.auth.signOut(); state.user = null; state.activeChat = null; state.chats = []; state.messages = []; $("chatList").innerHTML = '<div class="empty-side">Sign in to start a conversation.</div>'; $("accountName").textContent = "Not signed in"; $("accountEmail").textContent = "Connect your account"; $("avatar").textContent = "?"; $("accountCaption").textContent = "Private conversations"; renderMessages(); showModal("auth"); };
-$("settingsBtn").onclick = () => { if (!state.user) showModal("connect"); else showToast(`Signed in as ${state.username} · ${state.user.id}`); };
 
 const configuredUrl = window.APP_CONFIG?.supabaseUrl;
 const configuredKey = window.APP_CONFIG?.supabaseAnonKey;
