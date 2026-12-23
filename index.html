@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Private Chat Test</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header><div><p class="eyebrow">SUPABASE + UPSTASH</p><h1>Private chat test</h1></div><span id="sessionBadge" class="badge">Signed out</span></header>
+    <section class="card setup">
+      <h2>Connect</h2>
+      <div class="grid two">
+        <label>Supabase project URL<input id="projectUrl" placeholder="https://your-project.supabase.co"></label>
+        <label>Publishable / anon key<input id="anonKey" placeholder="sb_publishable_…" autocomplete="off"></label>
+      </div>
+      <div class="actions"><button id="connectBtn">Connect</button><small>Values stay in this browser tab. Never enter the service role key.</small></div>
+    </section>
+    <section class="card">
+      <h2>Account</h2>
+      <div class="grid two">
+        <label>Email<input id="email" type="email" autocomplete="email"></label>
+        <label>Password<input id="password" type="password" autocomplete="current-password"></label>
+      </div>
+      <div class="actions"><button id="signupBtn" class="secondary">Sign up</button><button id="signinBtn">Sign in</button><button id="signoutBtn" class="quiet">Sign out</button></div>
+    </section>
+    <section class="card">
+      <h2>Profile and private chat</h2>
+      <div class="grid two">
+        <label>Your username<input id="username" placeholder="e.g. alice"></label>
+        <label>Other user ID<input id="otherUserId" placeholder="UUID from the other account"></label>
+      </div>
+      <div class="actions"><button id="saveProfileBtn" class="secondary">Save my profile</button><button id="createChatBtn">Create private chat</button></div>
+      <label>Chat ID<input id="chatId" placeholder="Created chat UUID"></label>
+      <p class="hint">For testing, create/sign in to account A, save its profile, then repeat for account B in another browser/private window. Create the chat from either account using the other account’s user ID.</p>
+    </section>
+    <section class="card">
+      <h2>Messages</h2>
+      <div class="grid two"><label>Recipient user ID<input id="recipientId" placeholder="Other chat member UUID"></label><label>Message<input id="messageText" placeholder="Write a temporary message"></label></div>
+      <div class="actions"><button id="sendBtn">Send message</button><button id="pendingBtn" class="secondary">Get pending</button></div>
+      <div id="messages" class="messages"><p class="empty">Pending messages will appear here.</p></div>
+    </section>
+    <section class="card"><div class="row"><h2>Activity</h2><button id="clearLogBtn" class="quiet small">Clear</button></div><pre id="log" aria-live="polite">Ready. Connect to your Supabase project.</pre></section>
+    <footer>Temporary messages live in Redis and expire. This page is a development tester; don’t host it publicly as-is.</footer>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
