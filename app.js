@@ -111,22 +111,24 @@ $("signinBtn").onclick = () => withBusy($("signinBtn"), async () => {
 $("signupBtn").onclick = () => withBusy($("signupBtn"), async () => {
   requireClient(); const { data, error } = await state.supabase.auth.signUp({ email: $("email").value.trim(), password: $("password").value });
   if (error) throw error;
-  if (!data.session) throw new Error("Supabase email signup requires email delivery. Use Continue without email for this prototype, or sign in to an existing account.");
+  if (!data.session) throw new Error("Supabase accepted this signup but did not issue a session. Email confirmation is enabled in the Supabase project. Use an existing account, or turn off Confirm email in Authentication → Sign In / Providers → Email before creating accounts.");
   state.user = data.user; await afterSignIn();
 });
-$("anonymousBtn").onclick = () => withBusy($("anonymousBtn"), async () => {
-  requireClient();
-  const { data, error } = await state.supabase.auth.signInAnonymously();
-  if (error) throw error;
-  state.user = data.user; $("setupModal").classList.remove("visible"); await afterSignIn();
-});
 async function afterSignIn() {
-  $("setupModal").classList.remove("visible"); $("accountName").textContent = "Loading profile…"; $("sessionBadge")?.remove();
-  const hasProfile = await loadProfile(); if (!hasProfile) return;
-  await loadChats(); showToast(`Welcome, ${state.username}`);
+  $("accountName").textContent = "Setting up…";
+  try {
+    const hasProfile = await loadProfile();
+    if (!hasProfile) return;
+    $("setupModal").classList.remove("visible");
+    await loadChats();
+    showToast(`Welcome, ${state.username}`);
+  } catch (error) {
+    showModal("profile");
+    setError(`Could not load your profile: ${error.message}`);
+  }
 }
 $("saveProfileBtn").onclick = () => withBusy($("saveProfileBtn"), async () => {
-  const user = requireUser(), username = $("username").value.trim(); if (username.length < 2 || username.length > 40) throw new Error("Name must be 2–40 characters.");
+  const user = requireUser(), username = $("username").value.trim(); if (username.length < 2 || username.length > 40) throw new Error("Username must be 2–40 characters.");
   const { error } = await state.supabase.from("profiles").insert({ user_id: user.id, username }); if (error) throw error;
   $("setupModal").classList.remove("visible"); await loadProfile(); await loadChats(); showToast("Profile ready");
 });
