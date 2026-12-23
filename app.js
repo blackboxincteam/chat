@@ -145,15 +145,19 @@ $("refreshBtn").onclick = async () => { try { await loadChats(); await loadMessa
 $("signoutBtn").onclick = async () => { if (!state.supabase) return; await state.supabase.auth.signOut(); state.user = null; state.activeChat = null; state.chats = []; state.messages = []; $("chatList").innerHTML = '<div class="empty-side">Sign in to start a conversation.</div>'; $("accountName").textContent = "Not signed in"; $("accountEmail").textContent = "Connect your account"; $("avatar").textContent = "?"; $("accountCaption").textContent = "Private conversations"; renderMessages(); showModal("auth"); };
 $("settingsBtn").onclick = () => { if (!state.user) showModal("connect"); else showToast(`Signed in as ${state.username} · ${state.user.id}`); };
 
-const savedUrl = localStorage.getItem("messagesProjectUrl"), savedKey = localStorage.getItem("messagesAnonKey");
-if (savedUrl && savedKey) {
-  $("projectUrl").value = savedUrl; $("anonKey").value = savedKey; state.supabase = createClient(savedUrl, savedKey);
+const configuredUrl = window.APP_CONFIG?.supabaseUrl;
+const configuredKey = window.APP_CONFIG?.supabaseAnonKey;
+if (configuredUrl && configuredKey && configuredKey !== "PASTE_SUPABASE_PUBLISHABLE_KEY_HERE") {
+  state.supabase = createClient(configuredUrl, configuredKey);
   state.supabase.auth.getSession().then(async ({ data: { session } }) => {
     if (!session) { showModal("auth"); return; }
     state.user = session.user; $("setupModal").classList.remove("visible");
     try { if (await loadProfile()) { await loadChats(); if (state.chats[0]) await openChat(state.chats[0]); } } catch (error) { showModal("profile"); setError(error.message); }
   });
-} else showModal("connect");
+} else {
+  $("projectUrl").value = configuredUrl || "";
+  showModal("connect");
+}
 
 window.addEventListener("beforeunload", () => { if (state.timer) clearInterval(state.timer); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && state.user && state.activeChat) loadMessages().catch((error) => showToast(error.message)); });
