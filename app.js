@@ -6,9 +6,8 @@ const showToast = (message) => { const toast = $("toast"); toast.textContent = m
 const setError = (message = "") => { $("setupError").textContent = message; };
 const showModal = (mode, closable = false) => {
   $("setupModal").classList.add("visible"); $("closeSetup").hidden = !closable;
-  for (const id of ["connectFields", "authFields", "profileFields", "newChatFields"]) $(id).hidden = true;
+  for (const id of ["authFields", "profileFields", "newChatFields"]) $(id).hidden = true;
   const modes = {
-    connect: ["Set up Messages", "Connect your Supabase project, then sign in or create your account.", "connectFields"],
     auth: ["Welcome back", "Sign in, or create an account to begin private conversations.", "authFields"],
     profile: ["Choose your name", "This name is shown in your chat list.", "profileFields"],
     newChat: ["New conversation", "Find someone by their username and start a private chat.", "newChatFields"],
@@ -103,14 +102,6 @@ async function openChat(chat) {
   try { await loadMessages(); } catch (error) { showToast(error.message); }
 }
 
-$("connectBtn").onclick = () => withBusy($("connectBtn"), async () => {
-  const url = $("projectUrl").value.trim().replace(/\/$/, ""), key = $("anonKey").value.trim();
-  if (!url || !key) throw new Error("Enter the Supabase project URL and publishable/anon key.");
-  state.supabase = createClient(url, key); localStorage.setItem("messagesProjectUrl", url); localStorage.setItem("messagesAnonKey", key);
-  const { data: { session } } = await state.supabase.auth.getSession();
-  $("setupModal").classList.remove("visible");
-  if (session) { state.user = session.user; await afterSignIn(); } else showModal("auth");
-});
 $("signinBtn").onclick = () => withBusy($("signinBtn"), async () => {
   requireClient(); const { data, error } = await state.supabase.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value });
   if (error) throw error; state.user = data.user; $("setupModal").classList.remove("visible"); await afterSignIn();
@@ -178,8 +169,8 @@ if (configuredUrl && configuredKey && configuredKey !== "PASTE_SUPABASE_PUBLISHA
     await afterSignIn();
   });
 } else {
-  $("projectUrl").value = configuredUrl || "";
-  showModal("connect");
+  showModal("auth");
+  setError("Supabase config.js did not load. Refresh the page or check the Vercel deployment.");
 }
 
 window.addEventListener("beforeunload", () => { if (state.timer) clearInterval(state.timer); });
