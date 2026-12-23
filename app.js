@@ -111,7 +111,10 @@ $("signinBtn").onclick = () => withBusy($("signinBtn"), async () => {
 $("signupBtn").onclick = () => withBusy($("signupBtn"), async () => {
   requireClient(); const { data, error } = await state.supabase.auth.signUp({ email: $("email").value.trim(), password: $("password").value });
   if (error) throw error;
-  if (!data.session) throw new Error("Supabase did not create a session. Turn off email confirmation in Supabase Auth settings, then try again.");
+  if (!data.session) {
+    const email = $("email").value.trim();
+    throw new Error(`Supabase accepted the signup for ${email}, but email confirmation is enabled so it did not issue a session. In Supabase Dashboard open Authentication → Sign In / Providers → Email and turn off Confirm email. Then sign in here. If the account already exists, use Sign in.`);
+  }
   state.user = data.user; await afterSignIn();
 });
 async function afterSignIn() {
