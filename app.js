@@ -35,7 +35,7 @@ async function loadProfile() {
   if (error) throw error;
   if (!data) { showModal("profile"); return false; }
   state.username = data.username;
-  $("accountName").textContent = data.username; $("accountEmail").textContent = state.user.email || state.user.id; $("accountCaption").textContent = `Signed in as ${data.username}`; $("avatar").textContent = initials(data.username);
+  $("accountName").textContent = data.username; $("accountEmail").textContent = state.user.email || "Signed in"; $("accountCaption").textContent = `Signed in as ${data.username}`; $("avatar").textContent = initials(data.username);
   return true;
 }
 
@@ -121,10 +121,15 @@ async function afterSignIn() {
     if (!hasProfile) return;
     $("setupModal").classList.remove("visible");
     await loadChats();
+    if (!state.activeChat && state.chats.length) await openChat(state.chats[0]);
+    else if (!state.chats.length) renderMessages();
     showToast(`Welcome, ${state.username}`);
   } catch (error) {
-    showModal("profile");
-    setError(`Could not load your profile: ${error.message}`);
+    // A chat-list failure must not send an established user back through profile setup.
+    if (!state.username) showModal("profile");
+    $("accountName").textContent = state.username || "Signed in";
+    $("accountEmail").textContent = state.user?.email || "Signed in";
+    showToast(`Signed in, but could not load chats: ${error.message}`);
   }
 }
 $("saveProfileBtn").onclick = () => withBusy($("saveProfileBtn"), async () => {
@@ -159,8 +164,8 @@ if (configuredUrl && configuredKey && configuredKey !== "PASTE_SUPABASE_PUBLISHA
   state.supabase = createClient(configuredUrl, configuredKey);
   state.supabase.auth.getSession().then(async ({ data: { session } }) => {
     if (!session) { showModal("auth"); return; }
-    state.user = session.user; $("setupModal").classList.remove("visible");
-    try { if (await loadProfile()) { await loadChats(); if (state.chats[0]) await openChat(state.chats[0]); } } catch (error) { showModal("profile"); setError(error.message); }
+    state.user = session.user;
+    await afterSignIn();
   });
 } else {
   $("projectUrl").value = configuredUrl || "";
