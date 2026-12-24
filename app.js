@@ -6,8 +6,9 @@ const showToast = (message) => { const toast = $("toast"); toast.textContent = m
 const setError = (message = "") => { $("setupError").textContent = message; };
 const showModal = (mode, closable = false) => {
   $("setupModal").classList.add("visible"); $("closeSetup").hidden = !closable;
-  for (const id of ["authFields", "profileFields", "newChatFields"]) $(id).hidden = true;
+  for (const id of ["authFields", "profileFields", "newChatFields", "retrySetup"]) $(id).hidden = true;
   const modes = {
+    retry: ["Couldn’t open Messages", "Check your connection and try again.", "retrySetup"],
     auth: ["Welcome back", "Sign in, or create an account to begin private conversations.", "authFields"],
     profile: ["Choose your name", "This name is shown in your chat list.", "profileFields"],
     newChat: ["New conversation", "Find someone by their username and start a private chat.", "newChatFields"],
@@ -34,7 +35,7 @@ async function loadProfile() {
   if (error) throw error;
   if (!data) { showModal("profile"); return false; }
   state.username = data.username;
-  $("accountName").textContent = data.username; $("accountEmail").textContent = state.user.email || "Signed in"; $("accountCaption").textContent = `Signed in as ${data.username}`; $("avatar").textContent = initials(data.username);
+  $("accountName").textContent = data.username; $("accountEmail").textContent = state.user.email || "Signed in"; $("avatar").textContent = initials(data.username);
   return true;
 }
 
@@ -124,7 +125,7 @@ async function afterSignIn() {
     showToast(`Welcome, ${state.username}`);
   } catch (error) {
     // A chat-list failure must not send an established user back through profile setup.
-    if (!state.username) showModal("profile");
+    showModal("retry", Boolean(state.username));
     $("accountName").textContent = state.username || "Signed in";
     $("accountEmail").textContent = state.user?.email || "Signed in";
     showToast(`Signed in, but could not load chats: ${error.message}`);
@@ -133,7 +134,7 @@ async function afterSignIn() {
 $("saveProfileBtn").onclick = () => withBusy($("saveProfileBtn"), async () => {
   const user = requireUser(), username = $("username").value.trim(); if (username.length < 2 || username.length > 40) throw new Error("Username must be 2–40 characters.");
   const { error } = await state.supabase.from("profiles").insert({ user_id: user.id, username }); if (error) throw error;
-  $("setupModal").classList.remove("visible"); await loadProfile(); await loadChats(); showToast("Profile ready");
+  await afterSignIn();
 });
 $("newChatBtn").onclick = () => showModal("newChat", true);
 $("settingsBtn").onclick = () => showModal("newChat", true);
@@ -157,20 +158,29 @@ $("composer").onsubmit = (event) => { event.preventDefault(); withBusy($("sendBt
 }); };
 $("refreshBtn").onclick = async () => { try { await loadChats(); await loadMessages(); } catch (error) { showToast(error.message); } };
 $("backBtn").onclick = () => document.querySelector(".app").classList.remove("chat-open");
-$("signoutBtn").onclick = async () => { if (!state.supabase) return; await state.supabase.auth.signOut(); state.user = null; state.activeChat = null; state.chats = []; state.messages = []; $("chatList").innerHTML = '<div class="empty-side">Sign in to start a conversation.</div>'; $("accountName").textContent = "Not signed in"; $("accountEmail").textContent = "Connect your account"; $("avatar").textContent = "?"; $("accountCaption").textContent = "Private conversations"; renderMessages(); showModal("auth"); };
+$("signoutBtn").onclick = async () => { if (!state.supabase) return; await state.supabase.auth.signOut(); state.user = null; state.username = null; state.activeChat = null; state.chats = []; state.messages = []; $("chatList").innerHTML = '<div class="empty-side">Sign in to start a conversation.</div>'; $("accountName").textContent = "Not signed in"; $("accountEmail").textContent = "Connect your account"; $("avatar").textContent = "?"; renderMessages(); showModal("auth"); };
 
 const configuredUrl = window.APP_CONFIG?.supabaseUrl;
 const configuredKey = window.APP_CONFIG?.supabaseAnonKey;
+async function restoreSession() {
+  try {
+    const { data, error } = await state.supabase.auth.getSession();
+    if (error) throw error;
+    if (!data.session) { showModal("auth"); return; }
+    state.user = data.session.user;
+    await afterSignIn();
+  } catch {
+    showModal("retry");
+  }
+}
+
+$("retrySetup").onclick = () => withBusy($("retrySetup"), restoreSession);
 if (configuredUrl && configuredKey && configuredKey !== "PASTE_SUPABASE_PUBLISHABLE_KEY_HERE") {
   state.supabase = createClient(configuredUrl, configuredKey);
-  state.supabase.auth.getSession().then(async ({ data: { session } }) => {
-    if (!session) { showModal("auth"); return; }
-    state.user = session.user;
-    await afterSignIn();
-  });
+  restoreSession();
 } else {
   showModal("auth");
-  setError("Supabase config.js did not load. Refresh the page or check the Vercel deployment.");
+  setError("Messages is unavailable. Please try again later.");
 }
 
 window.addEventListener("beforeunload", () => { if (state.timer) clearInterval(state.timer); });

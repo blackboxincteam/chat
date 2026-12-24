@@ -24,7 +24,7 @@
   <div id="setupModal" class="modal visible">
     <div class="modal-card setup-card">
       <button id="closeSetup" class="modal-close" aria-label="Close" hidden>×</button>
-      <div class="modal-logo">M</div><p class="kicker">WELCOME</p><h2 id="setupTitle">Set up Messages</h2><p id="setupCopy" class="modal-copy">Connect your Supabase project, then sign in or create your account.</p>
+      <div class="modal-logo">M</div><p class="kicker">WELCOME</p><h2 id="setupTitle">Opening Messages…</h2><p id="setupCopy" class="modal-copy">Checking your session…</p>
       <div id="authFields" class="form-stack" hidden>
         <label>Email<input id="email" type="email" autocomplete="email" placeholder="you@example.com"></label>
         <label>Password<input id="password" type="password" autocomplete="current-password" placeholder="At least 6 characters"></label>
@@ -41,7 +41,7 @@
         <button id="cancelNewChat" class="text-button">Cancel</button>
       </div>
       <p id="setupError" class="error" role="alert"></p>
-      <p class="privacy-note">Only the Supabase public key belongs here. Never enter a service role key or Redis token.</p>
+      <button id="retrySetup" class="primary full" hidden>Try again</button>
     </div>
   </div>
   <div id="toast" class="toast" role="status"></div>
