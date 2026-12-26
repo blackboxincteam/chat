@@ -1,50 +1,137 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#000000"><title>Messages</title><link rel="stylesheet" href="./styles.css">
-</head>
-<body>
-  <div class="app">
-    <aside class="sidebar">
-      <div class="side-top"><button id="editBtn" class="ios-link">Edit</button><h1>Messages</h1><button id="settingsBtn" class="ios-link compose-link" aria-label="New message">↗</button></div>
-      <label class="search-box"><span>⌕</span><input id="searchChats" placeholder="Search" autocomplete="off"><span class="mic">●</span></label>
-      <button id="newChatBtn" class="new-chat" aria-label="New message">＋</button>
-      <div id="chatList" class="chat-list"><div class="empty-side">Sign in to start a conversation.</div></div>
-      <div class="side-bottom"><div id="avatar" class="avatar">?</div><div class="account"><strong id="accountName">Not signed in</strong><span id="accountEmail">Connect your account</span></div><button id="signoutBtn" class="icon-button" title="Sign out">↗</button></div>
-    </aside>
-
-    <main class="main-panel">
-      <header class="chat-header"><button id="backBtn" class="back-button" aria-label="Back to conversations">‹</button><button id="refreshBtn" class="icon-button info-button" title="Refresh messages">ⓘ</button><div class="contact-heading"><div class="peer-avatar" id="peerAvatar">✉</div><div class="peer-info"><strong id="peerName">Welcome to Messages</strong><span id="peerState">Private conversation</span></div></div><span class="header-spacer"></span></header>
-      <section id="thread" class="thread"><div class="welcome"><div class="welcome-icon">✦</div><h1>Your conversations</h1><p>Sign in or create an account, then start a private chat.</p><button id="welcomeStartBtn">Get started</button></div></section>
-      <form id="composer" class="composer"><button type="button" class="plus-button" title="Attach">＋</button><input id="messageText" placeholder="iMessage" autocomplete="off" disabled><button id="sendBtn" type="submit" class="send-button" disabled aria-label="Send">↑</button></form>
-    </main>
-  </div>
-
-  <div id="setupModal" class="modal visible">
-    <div class="modal-card setup-card">
-      <button id="closeSetup" class="modal-close" aria-label="Close" hidden>×</button>
-      <div class="modal-logo">M</div><p class="kicker">WELCOME</p><h2 id="setupTitle">Opening Messages…</h2><p id="setupCopy" class="modal-copy">Checking your session…</p>
-      <div id="authFields" class="form-stack" hidden>
-        <label>Email<input id="email" type="email" autocomplete="email" placeholder="you@example.com"></label>
-        <label>Password<input id="password" type="password" autocomplete="current-password" placeholder="At least 6 characters"></label>
-        <button id="signinBtn" class="primary full">Sign in</button>
-        <button id="signupBtn" class="text-button">Create an account</button>
-      </div>
-      <div id="profileFields" class="form-stack" hidden>
-        <label>Choose a display name<input id="username" placeholder="Your name" maxlength="40"></label>
-        <button id="saveProfileBtn" class="primary full">Continue</button>
-      </div>
-      <div id="newChatFields" class="form-stack" hidden>
-        <label>Username<input id="otherUserId" placeholder="Enter their username"></label>
-        <button id="createChatBtn" class="primary full">Start conversation</button>
-        <button id="cancelNewChat" class="text-button">Cancel</button>
-      </div>
-      <p id="setupError" class="error" role="alert"></p>
-      <button id="retrySetup" class="primary full" hidden>Try again</button>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" href="assets/icon.jpg" />
+    <title>Messages</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <aside>
+        <section id="home">
+          <header>
+            <button id="editBtn">Edit</button>
+            <div class="grow"></div>
+            <button id="private" aria-label="Chat with agent">
+              <img src="assets/agent_avatar.svg" /></button
+            ><button id="menu" aria-label="Account menu">☰</button>
+          </header>
+          <h1>Messages</h1>
+          <form id="find" hidden>
+            <input id="otherUserId" placeholder="Username" required /><button
+              id="createChatBtn"
+            >
+              Find</button
+            ><button type="button" id="cancelNewChat">Cancel</button>
+          </form>
+          <div id="chatList" class="grow"></div>
+          <footer>
+            <label id="search"
+              ><svg viewBox="0 0 24 24">
+                <circle cx="10" cy="10" r="7" />
+                <path d="M15 15L22 22" /></svg
+              ><input
+                id="searchChats"
+                type="search"
+                placeholder="Search" /></label
+            ><button id="newChatBtn" aria-label="New message">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M13 4H5Q3 4 3 6V19Q3 21 5 21H18Q20 21 20 19V11M10 14L11 11L20 2L22 4L13 13Z"
+                />
+              </svg></button
+            ><button id="deleteChats" hidden>Delete</button>
+          </footer>
+        </section>
+        <section id="page" hidden></section>
+        <nav>
+          <button data-tab="Messages">
+            <img src="assets/tab_messages.svg" />Messages</button
+          ><button data-tab="Profile">
+            <img src="assets/tab_profile.svg" />Profile</button
+          ><button data-tab="Settings">
+            <img src="assets/tab_settings.svg" />Settings
+          </button>
+        </nav>
+      </aside>
+      <main>
+        <div id="empty">
+          <img src="assets/icon.jpg" />
+          <h2>Messages</h2>
+          <button id="start">New message</button>
+        </div>
+        <section id="chat" hidden>
+          <header>
+            <button id="backBtn" aria-label="Back">‹</button
+            ><button id="contact"></button
+            ><button id="refreshBtn" aria-label="Refresh">↻</button>
+          </header>
+          <div id="thread" class="grow"></div>
+          <form id="composer">
+            <button id="agent" type="button" aria-label="Agent options">
+              <img src="assets/agent_glasses.svg" />
+            </button>
+            <div class="field">
+              <button id="attach" type="button" aria-label="Send photo">
+                <img src="assets/attach_photo.svg" /></button
+              ><input type="file" id="photo" accept="image/*" hidden /><textarea
+                rows="1"
+                id="messageText"
+                maxlength="10000"
+                placeholder="Message"
+              ></textarea
+              ><button id="sendBtn" disabled aria-label="Send">↑</button>
+            </div>
+          </form>
+        </section>
+      </main>
     </div>
-  </div>
-  <div id="toast" class="toast" role="status"></div>
-  <script src="./config.js"></script><script type="module" src="./app.js"></script>
-</body>
+    <div id="popover" hidden></div>
+    <dialog id="sheet"></dialog>
+    <div id="setupModal" class="modal visible">
+      <div class="modal-card setup-card">
+        <button id="closeSetup" class="modal-close" aria-label="Close" hidden>
+          ×
+        </button>
+        <img class="logo" src="assets/icon.jpg" />
+        <h2 id="setupTitle">Opening Messages…</h2>
+        <p id="setupCopy" class="modal-copy">Checking your session…</p>
+        <div id="authFields" class="form-stack" hidden>
+          <label
+            >Email<input
+              id="email"
+              type="email"
+              autocomplete="email"
+              placeholder="you@example.com"
+          /></label>
+          <label
+            >Password<input
+              id="password"
+              type="password"
+              autocomplete="current-password"
+              placeholder="At least 6 characters"
+          /></label>
+          <button id="signinBtn" class="primary full">Sign in</button>
+          <button id="signupBtn" class="text-button">Create an account</button>
+        </div>
+        <div id="profileFields" class="form-stack" hidden>
+          <label
+            >Choose a display name<input
+              id="username"
+              placeholder="Your name"
+              maxlength="40"
+          /></label>
+          <button id="saveProfileBtn" class="primary full">Continue</button>
+        </div>
+        <p id="setupError" class="error" role="alert"></p>
+        <button id="retrySetup" class="primary full" hidden>Try again</button>
+      </div>
+    </div>
+    <div id="toast" class="toast" role="status"></div>
+    <script type="module" src="./config.js"></script>
+    <script type="module" src="./app.js"></script>
+  </body>
 </html>

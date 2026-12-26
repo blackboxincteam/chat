@@ -1,21 +1,15 @@
-# Private chat test website
+# Messages web client
 
-This is a small browser tester for Supabase Auth, the private chat schema/RPC, and the `send-message`, `get-pending`, and `ack-message` Edge Functions.
+Serve this directory as static files on HTTPS or localhost. For development run `python3 -m http.server 8000` here. Deploy the updated Android messaging functions including message-photo before testing. No Supabase Storage bucket is used.
 
-## One-time project setup
+History, drafts, queued sends, avatar choices, agent settings, private chat and logs are local to this browser profile and account. Clearing site data removes them. Existing Android archives cannot be reconstructed from an expired Upstash mailbox. Keep one tab open for sync and queue retries. Do not run two active agents for the same account on different devices if you want to avoid duplicate replies.
 
-1. Apply both SQL migrations in `supabase/migrations/` (via SQL Editor, or `npx supabase db push` after linking).
-2. Configure Supabase Auth email confirmation as desired. If confirmation is enabled, confirm each test account before signing in.
-3. Deploy the three Edge Functions and configure the Upstash URL/token as Edge Function secrets.
-4. Serve this folder locally over HTTP. From the repository root run `python3 -m http.server 8000`; open `http://localhost:8000/web/`.
-5. Enter the project URL and publishable/anon key in the page. The key is public client configuration; never enter a service role key.
+The local agent needs a browser exposing the LanguageModel Prompt API and a supported on-device model. A first private-chat message may trigger a model download. The Android LiteRT binary does not run in the browser. Only the last ten text messages are included. The user controls agent participation per conversation.
 
-## Two-account test
+Optional public properties in window.APP_CONFIG in config.js:
 
-1. Use a normal browser window for account A: connect, sign up, sign in, choose a username, and save profile. Copy the shown user ID from Activity.
-2. Use a private/incognito window for account B: connect, sign up, sign in, save profile, and copy its user ID.
-3. In account A, enter B's user ID and click **Create private chat**. The RPC creates a chat with exactly those two members. Copy the resulting chat ID from the field or Activity.
-4. In A, enter the chat ID and B's user ID, then send a message.
-5. In B, call **Get pending**, then mark the message delivered/read.
+- googleClientId — Google OAuth web client ID, with the hosting origin authorized and Calendar and Tasks APIs enabled. Tokens live in memory. Disconnect removes browser access.
+- firebase — Firebase web app configuration for the same project as the push-device backend.
+- vapidKey — public Firebase Web Push key. Without Firebase settings, notifications use polling while the page is open.
 
-No chat message payloads are written to Postgres. The browser retains the auth session in Supabase's browser storage; use this only as a development tester.
+Keep Redis credentials and service account keys on the server. The static bundles can be rebuilt outside the served directory using @supabase/supabase-js 2.109.0, firebase 13.5.1 and esbuild 0.28.2. Bundle the Supabase dist/index.mjs and push-entry.js separately as browser ESM with --bundle --format=esm --minify into supabase.js and push.js respectively.
