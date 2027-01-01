@@ -667,3 +667,15 @@ dialog[open],
     transition: none !important;
   }
 }
+
+.bubble a {
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+.bubble a img {
+  display: block;
+  width: 240px;
+  max-width: 100%;
+  border-radius: 8px;
+  margin: 4px 0;
+}

@@ -1,3 +1,4 @@
+import { appendLinkedText, displayLinks, individualLinkMessages } from "./links.js";
 import { createClient } from "./supabase.js";
 import { runAgent, services, connect, disconnect, connected } from "./agent.js";
 const $ = (id) => document.getElementById(id),
@@ -15,6 +16,9 @@ let user,
   tab = "Messages",
   busy = false,
   syncing = false,
+  syncQueued = false,
+  realtimeChannel,
+  realtimeConnecting = false,
   toastTimer,
   renderKey = "",
   jobs = new Map(),
@@ -178,12 +182,18 @@ async function boot(u) {
   $("setupModal").classList.remove("visible");
   switchTab("Messages");
   await save();
+  await subscribeRealtime();
   sync();
   flush();
   const target = new URLSearchParams(location.search).get("chat");
   if (target && chat(target)) openChat(target);
 }
 async function logout() {
+  if (realtimeChannel) {
+    const channel = realtimeChannel;
+    realtimeChannel = null;
+    await client.removeChannel(channel).catch(() => {});
+  }
   if (store.push) {
     try {
       await (await import("./push.js")).unregister(config);
@@ -205,6 +215,28 @@ async function restore() {
   } catch (e) {
     modal("retrySetup");
     $("setupError").textContent = e.message;
+  }
+}
+async function subscribeRealtime() {
+  if (realtimeChannel || realtimeConnecting || !user || !store?.username) return;
+  realtimeConnecting = true;
+  try {
+    const { data, error } = await client.auth.getSession();
+    if (error) throw error;
+    if (!data.session) return;
+    await client.realtime.setAuth(data.session.access_token);
+    realtimeChannel = client
+      .channel(`user:${user.id}`, { config: { private: true } })
+      .on("broadcast", { event: "changed" }, requestSync)
+      .subscribe((status, reason) => {
+        if (status === "SUBSCRIBED") requestSync();
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT")
+          console.warn("Message socket unavailable", reason);
+      });
+  } catch (error) {
+    console.warn("Message socket unavailable", error);
+  } finally {
+    realtimeConnecting = false;
   }
 }
 client.auth.onAuthStateChange((event) => {
@@ -684,7 +716,7 @@ function render(force = false) {
           b.onclick = () => render(true);
         });
     } else {
-      const value = reply?.[2] || preview(m);
+      const value = displayLinks(reply?.[2] || preview(m));
       if (
         /^[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\uFE0F\u200D\s]+$/u.test(
           value,
@@ -695,11 +727,28 @@ function render(force = false) {
         "(?<![\\\\w@.])(@(?:leo|" + store.name + "))(?![\\\\w])",
         "ig",
       );
-      value
-        .split(re)
-        .forEach((part, j) =>
-          b.append(j % 2 ? el("b", "", part) : document.createTextNode(part)),
+      function appendText(parent, text) {
+        text.split(re).forEach((part, j) =>
+          parent.append(j % 2 ? el("b", "", part) : document.createTextNode(part)),
         );
+      }
+      appendLinkedText(b, value, (parent, segment) => {
+        const styles = /(`|\*{1,3}|(?<!\w)_{1,3}|~~)(?!\s)([^\n]+?)(?<!\s)\1(?!_)/g;
+        let offset = 0;
+        for (const match of segment.matchAll(styles)) {
+          appendText(parent, segment.slice(offset, match.index));
+          const marker = match[1];
+          const tag = marker === "`" ? "code" : marker === "~~" ? "del" :
+            marker.length === 1 ? "em" : "strong";
+          const node = el(tag);
+          const inner = marker.length === 3 ? el("em") : node;
+          appendText(inner, match[2]);
+          if (inner !== node) node.append(inner);
+          parent.append(node);
+          offset = match.index + match[0].length;
+        }
+        appendText(parent, segment.slice(offset));
+      });
     }
     let timer,
       held = false;
@@ -720,6 +769,7 @@ function render(force = false) {
       "click",
       (e) => {
         if (held) {
+          e.preventDefault();
           e.stopImmediatePropagation();
           held = false;
         }
@@ -732,7 +782,7 @@ function render(force = false) {
       actions(b, m);
     };
     b.onkeydown = (e) => {
-      if (e.key === "Enter") actions(b, m);
+      if (e.key === "Enter" && e.target === b) actions(b, m);
     };
     const symbols = Object.values(m.reactions || {}).join("");
     if (symbols) {
@@ -895,8 +945,13 @@ async function flush() {
     list();
   }
 }
+function requestSync() {
+  if (syncing) syncQueued = true;
+  else sync();
+}
 async function sync(loud = false) {
-  if (syncing || !user || !store?.username || !navigator.onLine) return;
+  if (!user || !store?.username || !navigator.onLine) return;
+  if (syncing) return;
   syncing = true;
   try {
     const all = Object.values(store.messages)
@@ -932,6 +987,9 @@ async function sync(loud = false) {
     list();
     render();
     for (const m of fresh)
+      invoke("ack-message", { message_id: m.message_id, status: "DELIVERED" })
+        .catch((error) => console.warn("Delivery acknowledgement failed", error));
+    for (const m of fresh)
       if (rows(m.chat_id).includes(m)) {
         const a = photo(m);
         if (a) imageURL(a).catch(() => {});
@@ -949,6 +1007,10 @@ async function sync(loud = false) {
     if (loud) toast(e.message);
   } finally {
     syncing = false;
+    if (syncQueued) {
+      syncQueued = false;
+      sync();
+    }
   }
 }
 $("agent").onclick = () => {
@@ -1040,7 +1102,7 @@ function observe(m) {
             text: bot(x)?.[2] || x.content,
             at: x.created_at,
           }));
-        const reply = await runAgent({
+        const replies = (await runAgent({
           conversation,
           profile: store,
           required,
@@ -1049,14 +1111,16 @@ function observe(m) {
           ask: (...args) => ask(id, ...args),
           signal,
           log,
-        });
+        })).flatMap(individualLinkMessages);
         signal.throwIfAborted();
-        if (reply && !store.off[id] && rows(id).includes(m)) {
-          if (reply.length > 9900 || /Bearer\s+|ya29\./i.test(reply))
-            throw Error("Reply blocked");
+        if (replies.some(reply => reply.length > 9900 || /Bearer\s+|ya29\./i.test(reply)))
+          throw Error("Reply blocked");
+        for (const reply of replies) {
+          signal.throwIfAborted();
+          if (store.off[id] || !rows(id).includes(m)) break;
           await send(id, store.name + mark + ": " + reply);
         }
-        record.status = reply ? "Finished" : "Stayed silent";
+        record.status = replies.length ? "Finished" : "Stayed silent";
       } catch (e) {
         record.status = controller.signal.aborted ? "Cancelled" : "Stopped";
         log(record.status, e.message);
@@ -1246,13 +1310,14 @@ for (const b of document.querySelectorAll("[data-tab]"))
   b.onclick = () => switchTab(b.dataset.tab);
 function poll() {
   if (store?.username) {
+    subscribeRealtime();
     sync();
     flush();
   }
 }
 window.addEventListener("online", poll);
 window.addEventListener("focus", poll);
-setInterval(poll, 5000);
+setInterval(poll, 30000);
 if (config.googleClientId) {
   const script = el("script");
   script.src = "https://accounts.google.com/gsi/client";

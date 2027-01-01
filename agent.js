@@ -133,7 +133,7 @@ export async function runAgent({
       const prompt = [
         "You are " +
           profile.name +
-          '. Return one JSON object only. Use {"type":"finished","message":"..."} or {"type":"question","message":"..."}.',
+          '. Return one JSON object only. Use {"type":"finished","message":"..."} or {"type":"question","message":"..."}. When sharing links, put each title and its URL together in a separate message. For distinct options, you may send one bubble per option using {"type":"finished","messages":["first option","second option"]}.',
         required
           ? "MUST_REPLY. Answer the last message directly."
           : 'AUTO. Usually return {"type":"silent"} unless clearly helpful.',
@@ -173,13 +173,17 @@ export async function runAgent({
       try {
         result = JSON.parse(raw.trim().replace(/^```(?:json)?|```$/gi, ""));
       } catch {}
-      if (result?.type === "silent" && !required) return "";
+      if (result?.type === "silent" && !required) return [];
+      if (result?.type === "finished" && !("message" in result) &&
+          Array.isArray(result.messages) && result.messages.length &&
+          result.messages.every(item => typeof item === "string" && item.trim()))
+        return result.messages.map(item => item.trim());
       if (
         ["question", "finished"].includes(result?.type) &&
-        typeof result.message === "string" &&
+        !("messages" in result) && typeof result.message === "string" &&
         result.message.trim()
       )
-        return result.message.trim();
+        return [result.message.trim()];
       if (result?.tool_call)
         result = { ...result.tool_call, type: "tool_call" };
       if (result?.type !== "tool_call" || !tools || step >= 8) {

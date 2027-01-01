@@ -5,6 +5,7 @@ const files = [
   "./config.js",
   "./styles.css",
   "./app.js",
+  "./links.js",
   "./agent.js",
   "./supabase.js",
   "./push.js",
@@ -48,7 +49,7 @@ self.addEventListener("push", (e) =>
       if (!data?.chat_id) return;
       if ((await clients.matchAll({ type: "window" })).some((c) => c.focused))
         return;
-      await self.registration.showNotification("Messages", {
+      await self.registration.showNotification(data.sender_name || "Messages", {
         body: "New message",
         icon: "./assets/icon.jpg",
         tag: data.chat_id,
